@@ -1,0 +1,76 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  password  String
+  name      String
+  role      String   @default("STAFF") // ADMIN, STAFF, VIEWER
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  auditLogs AuditLog[]
+  sales     Sale[]
+}
+
+model Item {
+  id           String   @id @default(cuid())
+  barcode      String   @unique
+  itemType     String   // RING, BRACELET, NECKLACE, EARRINGS, FSET, FSETN, FSETB, FSETE, FSETR
+  category     String   // Gold, Diamond, Mixed
+  weight       Float    @default(0)
+  material     String   @default("")
+  stoneType    String?
+  purchaseCost Float    @default(0)
+  sellingPrice Float    @default(0)
+  status       String   @default("AVAILABLE") // AVAILABLE, SOLD, RESERVED, PARTIALLY_SOLD
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // FSET relationships
+  parentFsetId String?
+  parentFset   Item?    @relation("FsetChildren", fields: [parentFsetId], references: [id])
+  fsetChildren Item[]   @relation("FsetChildren")
+
+  sale Sale?
+}
+
+model Sale {
+  id            String   @id @default(cuid())
+  itemId        String   @unique
+  item          Item     @relation(fields: [itemId], references: [id])
+  salePrice     Float
+  saleDate      DateTime @default(now())
+  paymentMethod String   @default("CASH") // CASH, CARD, TRANSFER
+  invoiceNumber String?
+  customerName  String?
+  soldById      String?
+  soldBy        User?    @relation(fields: [soldById], references: [id])
+  createdAt     DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  action    String   // ITEM_CREATED, ITEM_SOLD, ITEM_EDITED, ITEM_DELETED, USER_LOGIN, etc.
+  entity    String   // Item, Sale, User, etc.
+  entityId  String?
+  details   String?  // JSON string with additional details
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model Setting {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String
+}
